@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal | EduTech University</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .section { margin-bottom: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px; }
+        input, select, button { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .course-card { background: white; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; cursor: pointer; }
+        .course-card:hover { background: #e9ecef; }
+        .course-card.selected { background: #d4edda; border-left-color: #28a745; }
+        .hidden { display: none; }
+        .nav-btn { display: inline-block; padding: 10px 20px; margin: 5px; background: #6c757d; color: white; text-decoration: none; border-radius: 5px; }
+        .nav-btn:hover { background: #545b62; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Student Portal</h1>
+        
+        <!-- Login Section -->
+        <div id="loginSection" class="section">
+            <h2>Login</h2>
+            <input type="text" id="studentId" placeholder="Student ID">
+            <input type="email" id="email" placeholder="Email">
+            <button onclick="login()">Login</button>
+            <p><a href="#" onclick="showSignup()">Don't have account? Sign Up</a></p>
+        </div>
+
+        <!-- Signup Section -->
+        <div id="signupSection" class="section hidden">
+            <h2>Sign Up</h2>
+            <input type="text" id="signupName" placeholder="Full Name">
+            <input type="text" id="signupStudentId" placeholder="Student ID">
+            <input type="email" id="signupEmail" placeholder="Email">
+            <button onclick="signup()">Sign Up</button>
+            <p><a href="#" onclick="showLogin()">Have account? Login</a></p>
+        </div>
+
+        <!-- Main Portal -->
+        <div id="mainPortal" class="section hidden">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <a href="#" onclick="showCourses()" class="nav-btn">📚 Register Courses</a>
+                <a href="#" onclick="showRegistered()" class="nav-btn">📋 View Registered</a>
+                <a href="#" onclick="logout()" class="nav-btn">🚪 Logout</a>
+            </div>
+            
+            <div id="studentInfo" style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-bottom: 20px; text-align: center;"></div>
+            
+            <!-- Course Registration -->
+            <div id="courseSection" class="hidden">
+                <h3>🌿 Select Engineering Branch</h3>
+                <select id="branchSelect" onchange="showBranchCourses()">
+                    <option value="">Choose Branch</option>
+                    <option value="Computer">Computer Engineering</option>
+                    <option value="Mechanical">Mechanical Engineering</option>
+                    <option value="Electrical">Electrical Engineering</option>
+                    <option value="Civil">Civil Engineering</option>
+                </select>
+                
+                <div id="coursesDiv" class="hidden">
+                    <h3>📚 Available Courses</h3>
+                    <div id="coursesList"></div>
+                    <button id="registerBtn" onclick="registerCourse()" class="hidden">Register Selected Course</button>
+                </div>
+            </div>
+            
+            <!-- Registered Courses -->
+            <div id="registeredSection" class="hidden">
+                <h3>📋 Your Registered Courses</h3>
+                <select id="filterBranch" onchange="filterCourses()">
+                    <option value="">All Branches</option>
+                    <option value="Computer">Computer Engineering</option>
+                    <option value="Mechanical">Mechanical Engineering</option>
+                    <option value="Electrical">Electrical Engineering</option>
+                    <option value="Civil">Civil Engineering</option>
+                </select>
+                <div id="registeredList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let selectedCourse = null;
+        
+        const courses = {
+            Computer: [
+                {name: "Data Structures & Algorithms", code: "CS101"},
+                {name: "Web Development", code: "CS102"},
+                {name: "Database Management", code: "CS103"},
+                {name: "Machine Learning", code: "CS104"}
+            ],
+            Mechanical: [
+                {name: "Thermodynamics", code: "ME101"},
+                {name: "Machine Design", code: "ME102"},
+                {name: "Manufacturing Processes", code: "ME103"},
+                {name: "CAD/CAM", code: "ME104"}
+            ],
+            Electrical: [
+                {name: "Circuit Analysis", code: "EE101"},
+                {name: "Power Systems", code: "EE102"},
+                {name: "Digital Electronics", code: "EE103"},
+                {name: "Microprocessors", code: "EE104"}
+            ],
+            Civil: [
+                {name: "Structural Analysis", code: "CE101"},
+                {name: "Construction Management", code: "CE102"},
+                {name: "Transportation Engineering", code: "CE103"},
+                {name: "Environmental Engineering", code: "CE104"}
+            ]
+        };
+
+        function showLogin() {
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('signupSection').classList.add('hidden');
+        }
+
+        function showSignup() {
+            document.getElementById('signupSection').classList.remove('hidden');
+            document.getElementById('loginSection').classList.add('hidden');
+        }
+
+        function login() {
+            const studentId = document.getElementById('studentId').value;
+            const email = document.getElementById('email').value;
+            
+            if (studentId && email) {
+                currentUser = {studentId, email, registeredCourses: []};
+                showMainPortal();
+            } else {
+                alert('Please fill all fields');
+            }
+        }
+
+        function signup() {
+            const name = document.getElementById('signupName').value;
+            const studentId = document.getElementById('signupStudentId').value;
+            const email = document.getElementById('signupEmail').value;
+            
+            if (name && studentId && email) {
+                currentUser = {name, studentId, email, registeredCourses: []};
+                showMainPortal();
+            } else {
+                alert('Please fill all fields');
+            }
+        }
+
+        function showMainPortal() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('signupSection').classList.add('hidden');
+            document.getElementById('mainPortal').classList.remove('hidden');
+            
+            document.getElementById('studentInfo').innerHTML = 
+                `<h3>${currentUser.name || 'Student'}</h3><p>ID: ${currentUser.studentId} | Email: ${currentUser.email}</p>`;
+        }
+
+        function showCourses() {
+            document.getElementById('courseSection').classList.remove('hidden');
+            document.getElementById('registeredSection').classList.add('hidden');
+        }
+
+        function showRegistered() {
+            document.getElementById('registeredSection').classList.remove('hidden');
+            document.getElementById('courseSection').classList.add('hidden');
+            displayRegisteredCourses();
+        }
+
+        function showBranchCourses() {
+            const branch = document.getElementById('branchSelect').value;
+            if (branch) {
+                const branchCourses = courses[branch];
+                const coursesList = document.getElementById('coursesList');
+                
+                coursesList.innerHTML = branchCourses.map(course => 
+                    `<div class="course-card" onclick="selectCourse('${course.name}', '${branch}')">
+                        <h4>${course.name}</h4>
+                        <p>Course Code: ${course.code}</p>
+                    </div>`
+                ).join('');
+                
+                document.getElementById('coursesDiv').classList.remove('hidden');
+            }
+        }
+
+        function selectCourse(courseName, branch) {
+            document.querySelectorAll('.course-card').forEach(card => card.classList.remove('selected'));
+            event.target.closest('.course-card').classList.add('selected');
+            selectedCourse = {name: courseName, branch: branch};
+            document.getElementById('registerBtn').classList.remove('hidden');
+        }
+
+        function registerCourse() {
+            if (selectedCourse && !currentUser.registeredCourses.some(c => c.name === selectedCourse.name)) {
+                currentUser.registeredCourses.push(selectedCourse);
+                alert('Course registered successfully!');
+                selectedCourse = null;
+                document.getElementById('registerBtn').classList.add('hidden');
+                document.querySelectorAll('.course-card').forEach(card => card.classList.remove('selected'));
+            }
+        }
+
+        function displayRegisteredCourses() {
+            const filter = document.getElementById('filterBranch').value;
+            const coursesToShow = filter ? 
+                currentUser.registeredCourses.filter(c => c.branch === filter) : 
+                currentUser.registeredCourses;
+            
+            const registeredList = document.getElementById('registeredList');
+            
+            if (coursesToShow.length === 0) {
+                registeredList.innerHTML = '<p>No courses registered yet.</p>';
+            } else {
+                registeredList.innerHTML = coursesToShow.map(course => 
+                    `<div class="course-card">
+                        <h4>${course.name}</h4>
+                        <p>Branch: ${course.branch} Engineering</p>
+                    </div>`
+                ).join('');
+            }
+        }
+
+        function filterCourses() {
+            displayRegisteredCourses();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('mainPortal').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('studentId').value = '';
+            document.getElementById('email').value = '';
+        }
+    </script>
+</body>
+</html>
